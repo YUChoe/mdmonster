@@ -15,6 +15,7 @@
 <body>
   <div id="toolbar">
     <button id="btn-open" title="열기">📂</button>
+    <button id="btn-toc" title="목차">📑</button>
     <button id="btn-theme" title="테마 전환">🌓</button>
     <button id="btn-font-dec" title="글자 작게 (Ctrl -)">A−</button>
     <button id="btn-font-inc" title="글자 크게 (Ctrl +)">A+</button>
@@ -45,6 +46,7 @@
       </span>
     </label>
   </div>
+  <nav id="toc-panel" hidden><div id="toc-title">목차</div><ul id="toc-list"></ul></nav>
   <article id="content" class="markdown-body">__CONTENT__</article>
   <script src="vendor/mermaid.min.js"></script>
   <script src="vendor/highlight.min.js"></script>

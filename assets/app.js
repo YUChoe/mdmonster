@@ -162,4 +162,34 @@
   if (lhDec) lhDec.onclick = function () { setLh(lh - 0.1); };
   var lhInc = document.getElementById("btn-lh-inc");
   if (lhInc) lhInc.onclick = function () { setLh(lh + 0.1); };
+
+  // 목차(TOC): 본문 제목 수집 → 목록 생성, 클릭 시 해당 위치로 스크롤
+  var tocList = document.getElementById("toc-list");
+  var headings = document.querySelectorAll(
+    ".markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4, .markdown-body h5, .markdown-body h6"
+  );
+  headings.forEach(function (h) {
+    if (!h.id) return; // comrak가 id를 부여하지 못한 제목은 건너뜀
+    var level = parseInt(h.tagName.substring(1), 10);
+    var li = document.createElement("li");
+    var a = document.createElement("a");
+    a.textContent = h.textContent;
+    a.href = "#" + h.id;
+    a.style.paddingLeft = 6 + (level - 1) * 12 + "px";
+    a.onclick = function (e) {
+      e.preventDefault();
+      h.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    li.appendChild(a);
+    if (tocList) tocList.appendChild(li);
+  });
+
+  var tocPanel = document.getElementById("toc-panel");
+  var btnToc = document.getElementById("btn-toc");
+  if (btnToc && tocPanel)
+    btnToc.onclick = function () {
+      var show = tocPanel.hidden;
+      tocPanel.hidden = !show;
+      document.body.classList.toggle("toc-open", show);
+    };
 })();

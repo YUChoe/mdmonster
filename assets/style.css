@@ -1,0 +1,43 @@
+html, body { margin: 0; padding: 0; }
+
+#toolbar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  z-index: 10;
+}
+
+#toolbar button {
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  background: rgba(128, 128, 128, 0.12);
+  border-radius: 6px;
+  padding: 4px 9px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+
+#toolbar button:hover {
+  background: rgba(128, 128, 128, 0.25);
+}
+
+.markdown-body {
+  box-sizing: border-box;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 40px 24px 80px;
+  font-size: var(--md-font-size, 16px);
+  line-height: var(--md-line-height, 1.6);
+}
+
+.markdown-body img {
+  max-width: 100%;
+}
+
+.mermaid {
+  text-align: center;
+  margin: 16px 0;
+}

@@ -52,24 +52,19 @@ fn markdown_to_html(markdown: &str, md_dir: &Path) -> String {
     html
 }
 
-// 설정값을 CSS 변수/폰트 오버라이드로 조립한다.
+// 설정값을 CSS 변수로 조립한다. 폰트 패밀리도 변수로 내보내 JS 런타임 변경과 일치시킨다.
 fn build_style(config: &Config) -> String {
     let mut s = format!(
-        ":root{{--md-font-size:{}px;--md-line-height:{};}}",
+        ":root{{--md-font-size:{}px;--md-line-height:{};",
         config.font.size, config.font.line_height
     );
     if !config.font.body_family.trim().is_empty() {
-        s.push_str(&format!(
-            ".markdown-body{{font-family:{};}}",
-            config.font.body_family
-        ));
+        s.push_str(&format!("--md-body-font:{};", config.font.body_family));
     }
     if !config.font.code_family.trim().is_empty() {
-        s.push_str(&format!(
-            ".markdown-body code,.markdown-body pre code{{font-family:{};}}",
-            config.font.code_family
-        ));
+        s.push_str(&format!("--md-code-font:{};", config.font.code_family));
     }
+    s.push('}');
     s
 }
 

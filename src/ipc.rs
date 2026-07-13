@@ -25,6 +25,23 @@ pub fn handle(body: &str, state: &Arc<Mutex<AppState>>, proxy: &EventLoopProxy<U
                 s.config.save();
             }
         }
+        "lineheight" => {
+            if let Ok(v) = arg.parse::<f32>() {
+                let mut s = state.lock().unwrap();
+                s.config.font.line_height = v;
+                s.config.save();
+            }
+        }
+        "bodyfont" => {
+            let mut s = state.lock().unwrap();
+            s.config.font.body_family = arg.to_string();
+            s.config.save();
+        }
+        "codefont" => {
+            let mut s = state.lock().unwrap();
+            s.config.font.code_family = arg.to_string();
+            s.config.save();
+        }
         _ => {}
     }
 }

@@ -24,6 +24,54 @@ html, body { margin: 0; padding: 0; }
   background: rgba(128, 128, 128, 0.25);
 }
 
+#font-panel {
+  position: fixed;
+  top: 44px;
+  right: 6px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  border-radius: 8px;
+  background: var(--md-body-bg, rgba(128, 128, 128, 0.12));
+  backdrop-filter: blur(6px);
+  font-size: 13px;
+}
+
+#font-panel[hidden] { display: none; }
+
+#font-panel label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#font-panel select {
+  padding: 2px 4px;
+}
+
+.lh-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lh-ctl button {
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  background: rgba(128, 128, 128, 0.12);
+  border-radius: 5px;
+  width: 24px;
+  cursor: pointer;
+}
+
+#lh-val {
+  min-width: 28px;
+  text-align: center;
+}
+
 .markdown-body {
   box-sizing: border-box;
   max-width: 980px;
@@ -31,6 +79,13 @@ html, body { margin: 0; padding: 0; }
   padding: 40px 24px 80px;
   font-size: var(--md-font-size, 16px);
   line-height: var(--md-line-height, 1.6);
+  font-family: var(--md-body-font, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji");
+}
+
+.markdown-body code,
+.markdown-body tt,
+.markdown-body pre {
+  font-family: var(--md-code-font, ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace);
 }
 
 .markdown-body img {

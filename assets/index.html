@@ -15,8 +15,34 @@
   <div id="toolbar">
     <button id="btn-open" title="열기">📂</button>
     <button id="btn-theme" title="테마 전환">🌓</button>
-    <button id="btn-font-dec" title="글자 작게">A−</button>
-    <button id="btn-font-inc" title="글자 크게">A+</button>
+    <button id="btn-font-dec" title="글자 작게 (Ctrl -)">A−</button>
+    <button id="btn-font-inc" title="글자 크게 (Ctrl +)">A+</button>
+    <button id="btn-font-panel" title="폰트 설정">🔤</button>
+  </div>
+  <div id="font-panel" hidden>
+    <label>본문
+      <select id="sel-body">
+        <option value="">기본</option>
+        <option value="system-ui, sans-serif">System UI</option>
+        <option value="Georgia, 'Nanum Myeongjo', serif">명조 (Serif)</option>
+        <option value="'Malgun Gothic', sans-serif">맑은 고딕</option>
+      </select>
+    </label>
+    <label>코드
+      <select id="sel-code">
+        <option value="">기본</option>
+        <option value="Consolas, monospace">Consolas</option>
+        <option value="'D2Coding', Consolas, monospace">D2Coding</option>
+        <option value="'Courier New', monospace">Courier</option>
+      </select>
+    </label>
+    <label>행간
+      <span class="lh-ctl">
+        <button id="btn-lh-dec" title="행간 줄이기">−</button>
+        <span id="lh-val">1.6</span>
+        <button id="btn-lh-inc" title="행간 늘리기">+</button>
+      </span>
+    </label>
   </div>
   <article id="content" class="markdown-body">__CONTENT__</article>
   <script src="vendor/mermaid.min.js"></script>

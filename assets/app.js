@@ -85,4 +85,55 @@
   if (dec) dec.onclick = function () { setFs(fs - 1); };
   var inc = document.getElementById("btn-font-inc");
   if (inc) inc.onclick = function () { setFs(fs + 1); };
+
+  // Ctrl +/-/0 확대·축소 단축키 (0은 기본 크기로 리셋)
+  document.addEventListener("keydown", function (e) {
+    if (!e.ctrlKey) return;
+    if (e.key === "+" || e.key === "=") { e.preventDefault(); setFs(fs + 1); }
+    else if (e.key === "-") { e.preventDefault(); setFs(fs - 1); }
+    else if (e.key === "0") { e.preventDefault(); setFs(16); }
+  });
+
+  // 폰트 설정 패널
+  var panel = document.getElementById("font-panel");
+  var btnPanel = document.getElementById("btn-font-panel");
+  if (btnPanel && panel)
+    btnPanel.onclick = function () { panel.hidden = !panel.hidden; };
+
+  function currentVar(name) {
+    return getComputedStyle(root).getPropertyValue(name).trim();
+  }
+
+  // 본문/코드 글꼴: 빈 값이면 변수 제거하여 스타일시트 기본값으로 폴백
+  function bindFontSelect(id, varName, cmd) {
+    var sel = document.getElementById(id);
+    if (!sel) return;
+    var cur = currentVar(varName);
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === cur) { sel.selectedIndex = i; break; }
+    }
+    sel.onchange = function () {
+      var v = sel.value;
+      if (v) root.style.setProperty(varName, v);
+      else root.style.removeProperty(varName);
+      send(cmd + ":" + v);
+    };
+  }
+  bindFontSelect("sel-body", "--md-body-font", "bodyfont");
+  bindFontSelect("sel-code", "--md-code-font", "codefont");
+
+  // 행간 조절 (1.0 ~ 2.4, 0.1 단위)
+  var lh = parseFloat(currentVar("--md-line-height")) || 1.6;
+  var lhVal = document.getElementById("lh-val");
+  function setLh(v) {
+    lh = Math.min(2.4, Math.max(1.0, Math.round(v * 10) / 10));
+    root.style.setProperty("--md-line-height", lh);
+    if (lhVal) lhVal.textContent = lh.toFixed(1);
+    send("lineheight:" + lh);
+  }
+  if (lhVal) lhVal.textContent = lh.toFixed(1);
+  var lhDec = document.getElementById("btn-lh-dec");
+  if (lhDec) lhDec.onclick = function () { setLh(lh - 0.1); };
+  var lhInc = document.getElementById("btn-lh-inc");
+  if (lhInc) lhInc.onclick = function () { setLh(lh + 0.1); };
 })();

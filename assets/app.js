@@ -53,10 +53,36 @@
     }
   }
 
-  // 나머지 코드 블록 구문 강조 (mermaid 제외)
+  // KaTeX 수식 렌더링: display 코드블록 + inline/display span
+  if (window.katex) {
+    document.querySelectorAll("pre > code.language-math").forEach(function (code) {
+      var div = document.createElement("div");
+      code.parentElement.replaceWith(div);
+      try {
+        katex.render(code.textContent, div, { displayMode: true, throwOnError: false });
+      } catch (e) {
+        div.textContent = code.textContent;
+      }
+    });
+    document.querySelectorAll("span[data-math-style]").forEach(function (span) {
+      var display = span.getAttribute("data-math-style") === "display";
+      var target = span;
+      if (display) {
+        target = document.createElement("div");
+        span.replaceWith(target);
+      }
+      try {
+        katex.render(span.textContent, target, { displayMode: display, throwOnError: false });
+      } catch (e) {
+        target.textContent = span.textContent;
+      }
+    });
+  }
+
+  // 나머지 코드 블록 구문 강조 (mermaid, math 제외)
   if (window.hljs) {
     document
-      .querySelectorAll("pre code:not(.language-mermaid)")
+      .querySelectorAll("pre code:not(.language-mermaid):not(.language-math)")
       .forEach(function (el) {
         try {
           hljs.highlightElement(el);

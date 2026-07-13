@@ -34,6 +34,8 @@ fn markdown_to_html(markdown: &str, md_dir: &Path) -> String {
     options.extension.tasklist = true;
     options.extension.autolink = true;
     options.extension.footnotes = true;
+    options.extension.math_dollars = true; // $...$ / $$...$$ 수식
+    options.extension.math_code = true; // ```math 블록
     options.extension.header_id_prefix = Some(String::new()); // 제목 앵커 id 생성
     options.render.r#unsafe = true; // 로컬 뷰어: 마크다운 내 raw HTML 허용
 

@@ -48,6 +48,18 @@ flowchart LR
 
 [^1]: 각주 내용.
 
+## 수식 (KaTeX)
+
+인라인 수식 $E = mc^2$ 과 $a^2 + b^2 = c^2$ 을 문장 안에 표시합니다.
+
+디스플레이 수식:
+
+$$\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}$$
+
+```math
+\sum_{k=1}^{n} k = \frac{n(n+1)}{2}
+```
+
 ## 링크
 
 [외부 링크](https://github.com) 는 기본 브라우저로 열립니다.

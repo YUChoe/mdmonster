@@ -28,6 +28,12 @@ fn mime_for(path: &str) -> &'static str {
         "image/gif"
     } else if p.ends_with(".webp") {
         "image/webp"
+    } else if p.ends_with(".woff2") {
+        "font/woff2"
+    } else if p.ends_with(".woff") {
+        "font/woff"
+    } else if p.ends_with(".ttf") {
+        "font/ttf"
     } else {
         "application/octet-stream"
     }

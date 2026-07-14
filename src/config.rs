@@ -9,6 +9,33 @@ use std::path::PathBuf;
 pub struct Config {
     pub theme: String, // "auto" | "light" | "dark"
     pub font: Font,
+    pub window: Window,
+}
+
+// 창 위치/크기(물리 픽셀). 값이 없으면 기본 위치/크기로 표시한다.
+// min_width/min_height(논리 픽셀)는 최소 크기이며 설정에서 더 작게 지정할 수 있다.
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(default)]
+pub struct Window {
+    pub x: Option<i32>,
+    pub y: Option<i32>,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub min_width: u32,
+    pub min_height: u32,
+}
+
+impl Default for Window {
+    fn default() -> Self {
+        Window {
+            x: None,
+            y: None,
+            width: None,
+            height: None,
+            min_width: 960,
+            min_height: 520,
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -25,6 +52,7 @@ impl Default for Config {
         Config {
             theme: "auto".to_string(),
             font: Font::default(),
+            window: Window::default(),
         }
     }
 }

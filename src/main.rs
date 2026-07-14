@@ -91,6 +91,8 @@ fn main() -> wry::Result<()> {
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
+    let win_cfg = config.window.clone(); // 창 생성용(config는 아래에서 state로 이동)
+
     let state = Arc::new(Mutex::new(AppState {
         path: path.clone(),
         html: String::new(),
@@ -100,7 +102,24 @@ fn main() -> wry::Result<()> {
 
     let mut window_builder = WindowBuilder::new()
         .with_title(title_for(&path))
-        .with_inner_size(tao::dpi::LogicalSize::new(1000.0, 800.0));
+        .with_min_inner_size(tao::dpi::LogicalSize::new(
+            win_cfg.min_width as f64,
+            win_cfg.min_height as f64,
+        ));
+    // 저장된 창 크기/위치가 있으면 복원하고, 없으면 기본 크기로 표시한다.
+    match (win_cfg.width, win_cfg.height) {
+        (Some(w), Some(h)) => {
+            window_builder =
+                window_builder.with_inner_size(tao::dpi::PhysicalSize::new(w, h));
+        }
+        _ => {
+            window_builder =
+                window_builder.with_inner_size(tao::dpi::LogicalSize::new(1000.0, 800.0));
+        }
+    }
+    if let (Some(x), Some(y)) = (win_cfg.x, win_cfg.y) {
+        window_builder = window_builder.with_position(tao::dpi::PhysicalPosition::new(x, y));
+    }
     // Windows: tao의 OLE 드롭 타겟을 끄지 않으면 WebView2 드롭 핸들러가 이벤트를 받지 못한다.
     #[cfg(target_os = "windows")]
     {
@@ -159,6 +178,19 @@ fn main() -> wry::Result<()> {
                 event: WindowEvent::CloseRequested,
                 ..
             } => {
+                // 종료 직전 창 위치/크기를 저장한다. 최소화 상태는 좌표가 비정상이므로 건너뛴다.
+                if !window.is_minimized() {
+                    if let Ok(pos) = window.outer_position() {
+                        let size = window.inner_size();
+                        let mut s = state.lock().unwrap();
+                        // 위치/크기만 갱신하고 min_width/min_height 등 사용자 설정은 유지한다.
+                        s.config.window.x = Some(pos.x);
+                        s.config.window.y = Some(pos.y);
+                        s.config.window.width = Some(size.width);
+                        s.config.window.height = Some(size.height);
+                        s.config.save();
+                    }
+                }
                 *control_flow = ControlFlow::Exit;
             }
             Event::UserEvent(UserEvent::Reload) => {

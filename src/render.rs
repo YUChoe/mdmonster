@@ -77,10 +77,17 @@ fn escape_html(s: &str) -> String {
 }
 
 // 전체 HTML 페이지를 생성한다.
-pub fn page(markdown: &str, md_dir: &Path, config: &Config, title: &str) -> String {
+pub fn page(
+    markdown: &str,
+    md_dir: &Path,
+    config: &Config,
+    title: &str,
+    reset_scroll: bool,
+) -> String {
     let content = markdown_to_html(markdown, md_dir);
     TEMPLATE
         .replace("__THEME__", &config.theme)
+        .replace("__SCROLLRESET__", if reset_scroll { "1" } else { "0" })
         .replace("__TITLE__", &escape_html(title))
         .replace("__STYLE__", &build_style(config))
         .replace("__CONTENT__", &content)

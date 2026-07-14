@@ -62,4 +62,4 @@ $$\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}$$
 
 ## 링크
 
-[외부 링크](https://github.com) 는 기본 브라우저로 열립니다.
+[외부 링크](https://github.com) 는 열리지 않습니다. 내부 앵커 이동만 지원합니다.

@@ -32,6 +32,14 @@
   var theme = root.getAttribute("data-theme") || "auto";
   applyTheme(theme);
 
+  // 새 문서는 맨 위로 스크롤 초기화, 라이브 리로드는 브라우저가 이전 위치를 복원한다.
+  if (root.getAttribute("data-scroll-reset") === "1") {
+    if (window.history) history.scrollRestoration = "manual";
+    window.scrollTo(0, 0);
+  } else if (window.history) {
+    history.scrollRestoration = "auto";
+  }
+
   // ```mermaid 코드 블록을 div.mermaid 로 변환
   document.querySelectorAll("pre > code.language-mermaid").forEach(function (code) {
     var div = document.createElement("div");

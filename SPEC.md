@@ -53,12 +53,12 @@
 
 ### 3.1 MVP (1차 릴리스)
 1. CLI 인자로 파일 열기: `mdmonster README.md`
-2. 인자 없이 실행 시 열기 다이얼로그 표시
+2. 인자 없이 실행 시 빈 창 표시. 툴바의 열기 버튼이나 Ctrl+O로 열기 다이얼로그 표시
 3. GFM 렌더링: 문단, 제목, 목록, 표, 태스크리스트, 취소선, 자동링크, 각주, 인용, 수평선
 4. 펜스 코드 블록 구문 강조 (highlight.js, GitHub 테마)
 5. Mermaid 다이어그램 렌더링 (flowchart, sequence, gantt, class 등)
 6. 라이트/다크 테마 (OS 설정 추종, 토글 가능)
-7. 이미지: Markdown 파일 기준 상대 경로 로드
+7. 이미지: Markdown 파일의 디렉터리와 하위 디렉터리에 있는 로컬 이미지를 상대 경로로 로드
 8. 링크 동작: 내부 앵커(`#heading`)는 스크롤 이동 (외부 링크는 열지 않음, 아래 비목표 참조)
 9. 파일 변경 자동 감지 후 재렌더링 (라이브 리로드)
 
@@ -98,10 +98,10 @@
 
 테마(라이트/다크)와 폰트 설정을 `mdmonster.toml`에 영구 저장한다.
 
-로드/저장 경로 우선순위 (휴대용 우선 + OS 경로 폴백):
-1. 실행파일과 동일 경로(`std::env::current_exe()`의 부모)에 `mdmonster.toml`이 이미 존재하거나, 해당 디렉터리에 쓰기가 가능하면 → 그 파일을 사용한다 (휴대용 모드).
-2. 그렇지 않으면 OS 표준 설정 경로로 폴백한다.
-   - Windows: `%APPDATA%\mdmonster\mdmonster.toml`
+실행파일 옆의 유효한 `mdmonster.toml`은 읽기 전용이어도 읽을 수 있다.
+1. 휴대용 설정을 사용 중이면 쓰기가 가능한 경우 실행파일 옆에 저장한다.
+2. 휴대용 경로에 저장할 수 없으면 현재 설정을 사용자 경로에 저장한다. 같은 설치에서는 재시작 후에도 저장한 사용자 설정을 사용한다. 유효한 휴대용 파일이 없을 때도 기존 사용자 설정을 읽는다.
+   - Windows: `%APPDATA%\mdmonster\config\mdmonster.toml`
    - macOS: `~/Library/Application Support/mdmonster/mdmonster.toml`
    - Linux: `~/.config/mdmonster/mdmonster.toml`
 

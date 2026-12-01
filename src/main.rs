@@ -5,9 +5,11 @@ mod assets;
 mod config;
 mod ipc;
 mod render;
+mod update;
 mod watch;
 
 use config::Config;
+use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use tao::event::{Event, WindowEvent};
@@ -16,15 +18,20 @@ use tao::window::WindowBuilder;
 use wry::WebViewBuilder;
 
 pub enum UserEvent {
-    Reload,
+    Reload(PathBuf),
     OpenDialog,
     OpenPath(PathBuf),
+    UpdateFound(update::Notice),
+    UpdateUiReady,
+    DismissUpdate(String),
+    OpenReleases,
 }
 
 pub struct AppState {
-    pub path: PathBuf,
-    pub html: String,
+    pub path: Option<PathBuf>,
+    pub page: render::Page,
     pub config: Config,
+    ipc_token: String,
 }
 
 fn open_dialog() -> Option<PathBuf> {
@@ -53,20 +60,61 @@ fn title_for(path: &Path) -> String {
 // 현재 경로의 마크다운을 렌더해 상태에 저장한다.
 // reset_scroll: 새 문서면 true(스크롤 초기화), 라이브 리로드면 false(위치 유지).
 fn render_into(state: &Arc<Mutex<AppState>>, reset_scroll: bool) {
-    let (path, config) = {
+    let (path, config, revision, ipc_token) = {
         let s = state.lock().unwrap();
-        (s.path.clone(), s.config.clone())
-    };
-    let md = std::fs::read_to_string(&path).unwrap_or_else(|e| {
-        format!(
-            "# 파일을 읽을 수 없습니다\n\n`{}`\n\n```\n{}\n```",
-            path.display(),
-            e
+        (
+            s.path.clone(),
+            s.config.clone(),
+            s.page.revision + 1,
+            s.ipc_token.clone(),
         )
+    };
+    let md = path.as_deref().map(|path| {
+        std::fs::read_to_string(path).unwrap_or_else(|error| {
+            if error.kind() == std::io::ErrorKind::NotFound {
+                "# 파일이 삭제되었거나 이동되었습니다".to_owned()
+            } else {
+                "# 파일을 읽을 수 없습니다".to_owned()
+            }
+        })
     });
-    let md_dir = path.parent().unwrap_or(Path::new(".")).to_path_buf();
-    let html = render::page(&md, &md_dir, &config, &title_for(&path), reset_scroll);
-    state.lock().unwrap().html = html;
+    let md_dir = path
+        .as_deref()
+        .and_then(Path::parent)
+        .unwrap_or(Path::new("."));
+    let title = path
+        .as_deref()
+        .map_or_else(|| "mdmonster".to_owned(), title_for);
+    let page = render::page(
+        md.as_deref(),
+        md_dir,
+        &config,
+        &title,
+        reset_scroll,
+        revision,
+        &ipc_token,
+    );
+    state.lock().unwrap().page = page;
+}
+
+fn show_update(webview: &wry::WebView, updates: &update::Session) {
+    let Some(tag) = updates.visible_tag() else {
+        return;
+    };
+    let tag = serde_json::to_string(tag).expect("serializing a release tag");
+    let _ = webview.evaluate_script(&format!(
+        "window.dispatchEvent(new CustomEvent('mdmonster-update', {{detail: {tag}}}));"
+    ));
+}
+
+fn new_ipc_token() -> String {
+    let mut bytes = [0; 16];
+    getrandom::getrandom(&mut bytes).expect("generating the app IPC token");
+    let mut token = String::with_capacity(32);
+    for byte in bytes {
+        write!(token, "{byte:02x}").unwrap();
+    }
+    token
 }
 
 fn main() -> wry::Result<()> {
@@ -79,15 +127,10 @@ fn main() -> wry::Result<()> {
     }
 
     let config = Config::load();
-    let cli = std::env::args().nth(1).map(PathBuf::from);
-    let path = match cli {
-        Some(p) => p,
-        None => match open_dialog() {
-            Some(p) => p,
-            None => return Ok(()),
-        },
-    };
-
+    let path = std::env::args_os()
+        .nth(1)
+        .map(PathBuf::from)
+        .map(|path| std::path::absolute(&path).unwrap_or(path));
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
@@ -95,13 +138,20 @@ fn main() -> wry::Result<()> {
 
     let state = Arc::new(Mutex::new(AppState {
         path: path.clone(),
-        html: String::new(),
+        page: render::Page::default(),
         config,
+        ipc_token: new_ipc_token(),
     }));
+    let mut _watcher = path
+        .as_deref()
+        .and_then(|path| watch::start(path, proxy.clone()));
     render_into(&state, true);
 
     let mut window_builder = WindowBuilder::new()
-        .with_title(title_for(&path))
+        .with_title(
+            path.as_deref()
+                .map_or_else(|| "mdmonster".to_owned(), title_for),
+        )
         .with_min_inner_size(tao::dpi::LogicalSize::new(
             win_cfg.min_width as f64,
             win_cfg.min_height as f64,
@@ -109,8 +159,7 @@ fn main() -> wry::Result<()> {
     // 저장된 창 크기/위치가 있으면 복원하고, 없으면 기본 크기로 표시한다.
     match (win_cfg.width, win_cfg.height) {
         (Some(w), Some(h)) => {
-            window_builder =
-                window_builder.with_inner_size(tao::dpi::PhysicalSize::new(w, h));
+            window_builder = window_builder.with_inner_size(tao::dpi::PhysicalSize::new(w, h));
         }
         _ => {
             window_builder =
@@ -134,8 +183,10 @@ fn main() -> wry::Result<()> {
     let proxy_dd = proxy.clone();
 
     let webview = WebViewBuilder::new()
-        .with_custom_protocol("app".into(), move |_id, req| assets::handle(&state_proto, req))
-        .with_ipc_handler(move |req| ipc::handle(req.body(), &state_ipc, &proxy_ipc))
+        .with_custom_protocol("app".into(), move |_id, req| {
+            assets::handle(&state_proto, req)
+        })
+        .with_ipc_handler(move |req| ipc::handle(&req, &state_ipc, &proxy_ipc))
         .with_drag_drop_handler(move |event| {
             // 드롭된 마크다운 파일을 현재 창에서 연다.
             if let wry::DragDropEvent::Drop { paths, .. } = event {
@@ -146,17 +197,13 @@ fn main() -> wry::Result<()> {
             }
             false
         })
-        .with_navigation_handler(|uri: String| {
-            // 앱 내부 origin(내부 앵커 이동 포함)만 허용하고 외부 링크는 무시한다.
-            // origin: 다른 OS는 app://localhost, Windows(WebView2)는 http://app.localhost 로 매핑됨
-            uri.starts_with("app://")
-                || uri.starts_with("http://app.localhost")
-                || uri.starts_with("https://app.localhost")
-        })
+        .with_navigation_handler(|uri| ipc::allows_navigation(&uri))
+        .with_new_window_req_handler(|_, _| wry::NewWindowResponse::Deny)
         .with_url("app://localhost/")
         .build(&window)?;
 
-    let mut _watcher = watch::start(&path, proxy.clone());
+    let mut updates = update::Session::default();
+    update::start(proxy.clone());
 
     event_loop.run(move |event, _target, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -165,10 +212,11 @@ fn main() -> wry::Result<()> {
         macro_rules! open_path {
             ($p:expr) => {{
                 let p: PathBuf = $p;
-                state.lock().unwrap().path = p.clone();
+                let p = std::path::absolute(&p).unwrap_or(p);
+                state.lock().unwrap().path = Some(p.clone());
+                _watcher = watch::start(&p, proxy.clone());
                 render_into(&state, true);
                 window.set_title(&title_for(&p));
-                _watcher = watch::start(&p, proxy.clone());
                 let _ = webview.reload();
             }};
         }
@@ -193,9 +241,11 @@ fn main() -> wry::Result<()> {
                 }
                 *control_flow = ControlFlow::Exit;
             }
-            Event::UserEvent(UserEvent::Reload) => {
-                render_into(&state, false);
-                let _ = webview.reload();
+            Event::UserEvent(UserEvent::Reload(path)) => {
+                if state.lock().unwrap().path.as_ref() == Some(&path) {
+                    render_into(&state, false);
+                    let _ = webview.reload();
+                }
             }
             Event::UserEvent(UserEvent::OpenDialog) => {
                 if let Some(p) = open_dialog() {
@@ -204,6 +254,18 @@ fn main() -> wry::Result<()> {
             }
             Event::UserEvent(UserEvent::OpenPath(p)) => {
                 open_path!(p);
+            }
+            Event::UserEvent(UserEvent::UpdateFound(notice)) => {
+                if updates.offer(notice) {
+                    show_update(&webview, &updates);
+                }
+            }
+            Event::UserEvent(UserEvent::UpdateUiReady) => show_update(&webview, &updates),
+            Event::UserEvent(UserEvent::DismissUpdate(tag)) => updates.dismiss(&tag),
+            Event::UserEvent(UserEvent::OpenReleases) => {
+                if updates.visible_tag().is_some() {
+                    let _ = open::that_detached(update::RELEASES_PAGE);
+                }
             }
             _ => {}
         }

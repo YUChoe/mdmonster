@@ -1,17 +1,35 @@
 (function () {
   "use strict";
   var root = document.documentElement;
+  var content = document.getElementById("content");
+  var media = window.matchMedia("(prefers-color-scheme: dark)");
+  var ipcToken = root.dataset.ipcToken;
+  delete root.dataset.ipcToken;
 
   function send(msg) {
-    if (window.ipc && window.ipc.postMessage) window.ipc.postMessage(msg);
+    if (window.ipc && window.ipc.postMessage) window.ipc.postMessage(ipcToken + ":" + msg);
   }
 
-  function systemDark() {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  var notice = document.getElementById("update-notice");
+  if (notice) {
+    var version = document.getElementById("update-version");
+    var tag;
+    window.addEventListener("mdmonster-update", function (event) {
+      if (event.detail === tag) return;
+      tag = event.detail;
+      notice.hidden = false;
+      version.textContent = tag;
+    });
+    document.getElementById("btn-open-releases").onclick = function () { send("open-releases"); };
+    document.getElementById("btn-dismiss-update").onclick = function () {
+      send("dismiss-update:" + tag);
+      notice.hidden = true;
+    };
+    send("update-ready");
   }
 
   function isDark(theme) {
-    return theme === "dark" || (theme === "auto" && systemDark());
+    return theme === "dark" || (theme === "auto" && media.matches);
   }
 
   function setDisabled(id, v) {
@@ -30,6 +48,10 @@
   }
 
   var theme = root.getAttribute("data-theme") || "auto";
+  root.style.setProperty("--md-font-size", root.dataset.fontSize + "px");
+  root.style.setProperty("--md-line-height", root.dataset.lineHeight);
+  root.style.setProperty("--md-body-font", root.dataset.bodyFont);
+  root.style.setProperty("--md-code-font", root.dataset.codeFont);
   applyTheme(theme);
 
   // 새 문서는 맨 위로 스크롤 초기화, 라이브 리로드는 브라우저가 이전 위치를 복원한다.
@@ -40,30 +62,82 @@
     history.scrollRestoration = "auto";
   }
 
-  // ```mermaid 코드 블록을 div.mermaid 로 변환
-  document.querySelectorAll("pre > code.language-mermaid").forEach(function (code) {
-    var div = document.createElement("div");
-    div.className = "mermaid";
-    div.textContent = code.textContent;
-    code.parentElement.replaceWith(div);
+  content.querySelectorAll("table").forEach(function (table) {
+    var scroller = document.createElement("div");
+    scroller.className = "table-scroll";
+    table.replaceWith(scroller);
+    scroller.appendChild(table);
   });
 
-  if (window.mermaid) {
-    try {
-      mermaid.initialize({
-        startOnLoad: false,
-        theme: isDark(theme) ? "dark" : "default",
-        securityLevel: "strict",
-      });
-      mermaid.run();
-    } catch (e) {
-      console.error(e);
-    }
+  // The sandboxed renderer receives source and returns SVG for image display.
+  var diagrams = Array.from(content.querySelectorAll("pre > code.language-mermaid"), function (code) {
+    return { code: code.parentElement, source: code.textContent, image: null };
+  });
+  var frame;
+  var frameReady = false;
+  var diagramRevision = 0;
+  var lastDiagramDark;
+
+  function updateDiagrams() {
+    var dark = isDark(theme);
+    if (!frameReady || dark === lastDiagramDark) return;
+    lastDiagramDark = dark;
+    frame.contentWindow.postMessage({
+      revision: ++diagramRevision,
+      dark: dark,
+      sources: diagrams.map(function (diagram) { return diagram.source; }),
+    }, "*");
   }
+
+  if (diagrams.length) {
+    frame = document.createElement("iframe");
+    frame.className = "mermaid-frame";
+    frame.title = "Mermaid renderer";
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.setAttribute("aria-hidden", "true");
+    frame.tabIndex = -1;
+    frame.onload = function () {
+      frameReady = true;
+      lastDiagramDark = undefined;
+      updateDiagrams();
+    };
+    window.addEventListener("message", function (event) {
+      if (event.source !== frame.contentWindow || event.origin !== "null") return;
+      var result = event.data;
+      if (!result || result.revision !== diagramRevision ||
+          !Array.isArray(result.images) || result.images.length !== diagrams.length) return;
+      diagrams.forEach(function (diagram, index) {
+        var image = result.images[index];
+        if (!image || typeof image.svg !== "string") {
+          if (diagram.image) diagram.image.replaceWith(diagram.code);
+          diagram.image = null;
+          return;
+        }
+        if (!diagram.image) {
+          diagram.image = document.createElement("img");
+          diagram.image.className = "mermaid";
+          diagram.image.alt = "Mermaid diagram";
+          diagram.code.replaceWith(diagram.image);
+        }
+        if (Number.isFinite(image.width) && image.width > 0) diagram.image.width = Math.ceil(image.width);
+        else diagram.image.removeAttribute("width");
+        diagram.image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(image.svg);
+      });
+    });
+    frame.src = "mermaid.html";
+    document.body.appendChild(frame);
+  }
+
+  media.addEventListener("change", function () {
+    if (theme === "auto") {
+      applyTheme(theme);
+      updateDiagrams();
+    }
+  });
 
   // KaTeX 수식 렌더링: display 코드블록 + inline/display span
   if (window.katex) {
-    document.querySelectorAll("pre > code.language-math").forEach(function (code) {
+    content.querySelectorAll("pre > code.language-math").forEach(function (code) {
       var div = document.createElement("div");
       code.parentElement.replaceWith(div);
       try {
@@ -72,7 +146,7 @@
         div.textContent = code.textContent;
       }
     });
-    document.querySelectorAll("span[data-math-style]").forEach(function (span) {
+    content.querySelectorAll("span[data-math-style]").forEach(function (span) {
       var display = span.getAttribute("data-math-style") === "display";
       var target = span;
       if (display) {
@@ -89,7 +163,7 @@
 
   // 나머지 코드 블록 구문 강조 (mermaid, math 제외)
   if (window.hljs) {
-    document
+    content
       .querySelectorAll("pre code:not(.language-mermaid):not(.language-math)")
       .forEach(function (el) {
         try {
@@ -106,6 +180,7 @@
     btnTheme.onclick = function () {
       theme = theme === "light" ? "dark" : theme === "dark" ? "auto" : "light";
       applyTheme(theme);
+      updateDiagrams();
       send("theme:" + theme);
     };
 
@@ -123,7 +198,8 @@
   // Ctrl +/-/0 확대·축소 단축키 (0은 기본 크기로 리셋)
   document.addEventListener("keydown", function (e) {
     if (!e.ctrlKey) return;
-    if (e.key === "+" || e.key === "=") { e.preventDefault(); setFs(fs + 1); }
+    if (e.key === "o" || e.key === "O") { e.preventDefault(); send("open"); }
+    else if (e.key === "+" || e.key === "=") { e.preventDefault(); setFs(fs + 1); }
     else if (e.key === "-") { e.preventDefault(); setFs(fs - 1); }
     else if (e.key === "0") { e.preventDefault(); setFs(16); }
   });
@@ -173,9 +249,23 @@
 
   // 목차(TOC): 본문 제목 수집 → 목록 생성, 클릭 시 해당 위치로 스크롤
   var tocList = document.getElementById("toc-list");
-  var headings = document.querySelectorAll(
-    ".markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4, .markdown-body h5, .markdown-body h6"
-  );
+  var headings = content.querySelectorAll("h1, h2, h3, h4, h5, h6");
+  content.addEventListener("click", function (event) {
+    var link = event.target.closest("a[href]");
+    if (!link) return;
+    var href = link.getAttribute("href");
+    if (!href.startsWith("#")) {
+      event.preventDefault();
+      return;
+    }
+    var id;
+    try { id = decodeURIComponent(href.substring(1)); } catch (e) { return; }
+    var heading = document.getElementById("md-heading-" + id);
+    if (heading && content.contains(heading)) {
+      event.preventDefault();
+      window.location.hash = heading.id;
+    }
+  });
   headings.forEach(function (h) {
     if (!h.id) return; // comrak가 id를 부여하지 못한 제목은 건너뜀
     var level = parseInt(h.tagName.substring(1), 10);

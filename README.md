@@ -15,7 +15,7 @@ See [SPEC.md](SPEC.md) for the full design.
 - Light/dark theme (follows OS setting, togglable, Mermaid theme synced)
 - Table of contents (TOC) side panel
 - Font settings: body/code font, size, line-height (persisted)
-- Relative-path image loading (relative to the Markdown file)
+- Local images from the Markdown file’s directory and its subdirectories. Use `%25` for a literal percent sign in an encoded image path.
 - Live reload on file change
 - Open by drag-and-drop
 - Remembers window position/size, configurable minimum size
@@ -40,11 +40,15 @@ Prebuilt binaries (Windows/macOS/Linux) are available as GitHub Actions artifact
 # Open a file passed as an argument
 mdmonster README.md
 
-# Run without arguments to show the open dialog
+# Run without arguments to open an empty window
 mdmonster
 ```
 
 You can also drag and drop a `.md` (`.markdown`, `.mdown`, `.mkd`) file onto the window.
+
+mdmonster checks GitHub for a newer stable release in the background on startup and about every six hours. The in-app notice links to the release page. Dismissing it hides that version until you restart the app.
+
+For a new stable release, set `version` in `Cargo.toml` on the release commit and tag the same commit `vMAJOR.MINOR.PATCH` with the matching version. Build the distributed executable from that commit. The short tags `v1` and `v2` correspond to Cargo `0.1.0` and `2.0.0`, respectively.
 
 ### Toolbar
 
@@ -60,17 +64,18 @@ You can also drag and drop a `.md` (`.markdown`, `.mdown`, `.mkd`) file onto the
 
 | Shortcut | Action |
 |----------|--------|
+| `Ctrl` `O` | Open file |
 | `Ctrl` `+` | Increase font size |
 | `Ctrl` `-` | Decrease font size |
 | `Ctrl` `0` | Reset font size to default (16px) |
 
 ## Configuration (mdmonster.toml)
 
-Theme, font, and window state are saved to `mdmonster.toml`. Save path priority (portable first + OS fallback):
+Theme, font, and window state are saved to `mdmonster.toml`. The app can load an existing portable file next to the executable, including a read-only file.
 
-1. If `mdmonster.toml` exists next to the executable or that directory is writable, use it (portable mode)
-2. Otherwise fall back to the OS standard config path
-   - Windows: `%APPDATA%\mdmonster\mdmonster.toml`
+1. When using portable settings, the app saves them next to the executable if the location is writable.
+2. If the portable save fails, the app saves the current settings to the user path. That installation continues to use the saved user settings on restart. The app also uses an existing user file when there is no valid portable file.
+   - Windows: `%APPDATA%\mdmonster\config\mdmonster.toml`
    - macOS: `~/Library/Application Support/mdmonster/mdmonster.toml`
    - Linux: `~/.config/mdmonster/mdmonster.toml`
 
@@ -89,7 +94,7 @@ min_width = 960          # minimum window size (logical pixels)
 min_height = 520
 ```
 
-A missing or corrupted file falls back to defaults.
+The app uses defaults when neither file can be loaded.
 
 ## Platform requirements
 
@@ -124,7 +129,7 @@ Rust · [tao](https://crates.io/crates/tao) (windowing) · [wry](https://crates.
 - 라이트/다크 테마 (OS 설정 추종, 토글 가능, Mermaid 테마 연동)
 - 목차(TOC) 사이드 패널
 - 폰트 설정: 본문/코드 글꼴, 글자 크기, 행간 (설정 영구 저장)
-- 상대 경로 이미지 로드 (Markdown 파일 기준)
+- Markdown 파일과 같은 디렉터리 및 하위 디렉터리의 로컬 이미지 로드. URI로 인코딩한 경로의 실제 퍼센트 기호는 `%25`로 표기한다.
 - 파일 변경 자동 감지 후 재렌더링 (라이브 리로드)
 - 파일 드래그 앤 드롭으로 열기
 - 창 위치/크기 기억 및 최소 크기 설정
@@ -149,11 +154,15 @@ cargo build --release
 # 파일을 인자로 열기
 mdmonster README.md
 
-# 인자 없이 실행하면 열기 다이얼로그 표시
+# 인자 없이 실행하면 빈 창 표시
 mdmonster
 ```
 
 창에 `.md`(`.markdown`, `.mdown`, `.mkd`) 파일을 드래그 앤 드롭해도 열린다.
+
+앱은 시작 시와 약 6시간마다 백그라운드에서 GitHub의 새 정식 릴리스를 확인한다. 앱 내 알림에서 릴리스 페이지를 열 수 있다. 알림을 닫으면 앱을 다시 시작할 때까지 해당 버전의 알림이 숨겨진다.
+
+새 정식 릴리스를 배포할 때는 릴리스 커밋의 `Cargo.toml`에서 `version`을 올리고 같은 버전의 `vMAJOR.MINOR.PATCH` 태그를 그 커밋에 붙인다. 배포할 실행 파일도 그 커밋에서 빌드한다. 짧은 태그 `v1`과 `v2`는 각각 Cargo `0.1.0`과 `2.0.0`에 해당한다.
 
 ### 툴바
 
@@ -169,17 +178,18 @@ mdmonster
 
 | 단축키 | 기능 |
 |--------|------|
+| `Ctrl` `O` | 파일 열기 |
 | `Ctrl` `+` | 글자 크게 |
 | `Ctrl` `-` | 글자 작게 |
 | `Ctrl` `0` | 글자 크기 기본값(16px)으로 복원 |
 
 ## 설정 (mdmonster.toml)
 
-테마·폰트·창 상태가 `mdmonster.toml`에 저장된다. 저장 경로 우선순위(휴대용 우선 + OS 폴백):
+테마·폰트·창 상태는 `mdmonster.toml`에 저장된다. 실행파일 옆에 유효한 휴대용 설정이 있으면 읽기 전용 파일도 읽을 수 있다.
 
-1. 실행파일과 같은 디렉터리에 `mdmonster.toml`이 있거나 쓰기가 가능하면 그 파일을 사용 (휴대용 모드)
-2. 그렇지 않으면 OS 표준 설정 경로로 폴백
-   - Windows: `%APPDATA%\mdmonster\mdmonster.toml`
+1. 휴대용 설정을 사용 중이면 쓰기가 가능한 경우 실행파일 옆에 저장한다.
+2. 휴대용 경로에 저장할 수 없으면 현재 설정을 사용자 경로에 저장한다. 같은 설치에서는 재시작 후에도 저장한 사용자 설정을 사용한다. 유효한 휴대용 파일이 없을 때도 기존 사용자 설정을 읽는다.
+   - Windows: `%APPDATA%\mdmonster\config\mdmonster.toml`
    - macOS: `~/Library/Application Support/mdmonster/mdmonster.toml`
    - Linux: `~/.config/mdmonster/mdmonster.toml`
 
@@ -198,7 +208,7 @@ min_width = 960          # 최소 창 크기 (논리 픽셀)
 min_height = 520
 ```
 
-잘못되거나 손상된 파일은 기본값으로 폴백한다.
+두 파일을 모두 읽을 수 없으면 기본값을 사용한다.
 
 ## 플랫폼 요구사항
 

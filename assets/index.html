@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="__THEME__" data-scroll-reset="__SCROLLRESET__">
+<html lang="ko" data-theme="__THEME__" data-scroll-reset="__SCROLLRESET__"
+      data-font-size="__FONT_SIZE__" data-line-height="__LINE_HEIGHT__"
+      data-body-font="__BODY_FONT__" data-code-font="__CODE_FONT__" data-ipc-token="__IPC_TOKEN__">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,7 +12,6 @@
   <link id="md-dark" rel="stylesheet" href="vendor/github-markdown-dark.css">
   <link rel="stylesheet" href="vendor/katex.min.css">
   <link rel="stylesheet" href="style.css">
-  <style>__STYLE__</style>
 </head>
 <body>
   <div id="toolbar">
@@ -47,8 +48,12 @@
     </label>
   </div>
   <nav id="toc-panel" hidden><div id="toc-title">목차</div><ul id="toc-list"></ul></nav>
+  <aside id="update-notice" aria-label="업데이트 알림" hidden>
+    <span role="status">새 버전 <strong id="update-version"></strong></span>
+    <button id="btn-open-releases" type="button">GitHub 릴리스 보기</button>
+    <button id="btn-dismiss-update" type="button">닫기</button>
+  </aside>
   <article id="content" class="markdown-body">__CONTENT__</article>
-  <script src="vendor/mermaid.min.js"></script>
   <script src="vendor/highlight.min.js"></script>
   <script src="vendor/katex.min.js"></script>
   <script src="app.js"></script>

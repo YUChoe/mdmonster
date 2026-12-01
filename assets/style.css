@@ -10,7 +10,8 @@ html, body { margin: 0; padding: 0; }
   z-index: 10;
 }
 
-#toolbar button {
+#toolbar button,
+#update-notice button {
   border: 1px solid rgba(128, 128, 128, 0.4);
   background: rgba(128, 128, 128, 0.12);
   border-radius: 6px;
@@ -20,9 +21,32 @@ html, body { margin: 0; padding: 0; }
   line-height: 1;
 }
 
-#toolbar button:hover {
+#toolbar button:hover,
+#update-notice button:hover {
   background: rgba(128, 128, 128, 0.25);
 }
+
+#update-notice {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 48px);
+  padding: 10px 12px;
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  border-radius: 8px;
+  background: Canvas;
+  color: CanvasText;
+  font: 14px system-ui, sans-serif;
+}
+
+#update-notice[hidden] { display: none; }
+#update-notice [role="status"] { overflow-wrap: anywhere; }
+#update-notice:not([hidden]) ~ #content { padding-bottom: 112px; }
 
 #font-panel {
   position: fixed;
@@ -92,9 +116,47 @@ html, body { margin: 0; padding: 0; }
   max-width: 100%;
 }
 
+.markdown-body .table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-bottom: 16px;
+}
+
+.markdown-body .table-scroll > table {
+  display: table;
+  width: auto;
+  max-width: none;
+  overflow: visible;
+  margin-bottom: 0;
+}
+
+.markdown-body .table-scroll td,
+.markdown-body .table-scroll th a,
+.markdown-body .table-scroll th code {
+  overflow-wrap: anywhere;
+}
+
+.markdown-body .table-scroll th {
+  overflow-wrap: normal;
+}
+
+.markdown-body .table-scroll code {
+  white-space: break-spaces;
+}
+
 .mermaid {
-  text-align: center;
-  margin: 16px 0;
+  display: block;
+  margin: 16px auto;
+}
+
+.mermaid-frame {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 960px;
+  height: 540px;
+  border: 0;
+  pointer-events: none;
 }
 
 #toc-panel {
